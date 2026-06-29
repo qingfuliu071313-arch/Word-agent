@@ -101,6 +101,16 @@ style.font.element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')  # 设 eastAsia
 
 **原因：** 纯文本目录无法响应 Word 的"更新目录"功能。只有 field code 方式插入的 TOC 才能自动更新页码和标题。
 
+## Rule 6: 整篇建文档走脚本，禁止内联拼 Python，失败熔断
+
+创建较大、多节、或含表格/插图的文档时，必须走**确定性脚本路径**（见 word-edit SKILL.md "Script Build Mode"）：
+
+- 用 Write 工具把 **样式 + 全部正文 + 表 + 图** 写进**一个 `.py` 文件**，再 `python3` 执行一次。
+- NEVER 用 `python3 -c "..."` 或 `python3 << 'PYEOF'` 把多段中文内容 / 含引号标点的文本 / 含中文的文件路径塞进 shell 包裹的字符串。
+- **熔断：** 同一构建操作连续失败 2 次仍未跑通 → 立即停止，向用户报告报错原文，不要无限重写代码块。
+
+**原因（历史死循环根因）：** 内联 Python 时，外层 shell 引号 + 内层 `'{var}'` 模板引号 + 内容自带的引号/中文标点三重碰撞会产生 `SyntaxError`；LLM 失败后整块重写代码是非确定性的——躲开 A 处又撞 B 处，修一个冒一个，永不收敛，曾导致一篇不到 1MB 的文档构建空转近一小时。把内容作为正常 Python 字符串字面量写进 `.py` 文件（无 shell 转义层）+ 失败熔断，从根本上消除该循环。
+
 ---
 
 ## Anti-Patterns 速查
@@ -114,3 +124,5 @@ style.font.element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')  # 设 eastAsia
 | 先 `add_paragraph` 再 `format_text` | 写入时指定 `style_name` | 直接格式覆盖样式 |
 | 用 `add_paragraph` 写目录文本 | `format_document.py toc` 插入域代码 | 目录无法更新 |
 | 不备份直接修改格式 | `format_document.py` 自动创建备份 | 失败时文档损坏无法恢复 |
+| `python3 -c "...多段中文..."` 内联建文档 | Write 落盘 `build_docx.py` 再 `python3` 执行 | 引号碰撞 SyntaxError → 死循环 |
+| 失败后无限重写整段代码 | 同操作失败 2 次即熔断、报告卡点 | 空转数十分钟 |

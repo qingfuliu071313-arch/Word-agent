@@ -70,7 +70,12 @@ IF 文档已含 N 处修订 (N > 0) AND 用户请求的不是修订模式:
 
 ```
 IF user says "从零写" or "新建文档" or "create document" or "write from scratch"
+  AND the document is large / multi-section / contains tables or figures
+  → Script Build Mode (write ONE build_docx.py, run it once — deterministic)
+
+ELIF user says "从零写" or "新建文档" or "create document" or "write from scratch"
   → New Document Mode (create_document + add_heading + add_paragraph)
+  → On the 2nd failed build operation, STOP and switch to Script Build Mode
 
 ELIF user says "修订模式" or "tracked changes" or "保留修改痕迹"
   → Native Tracked Changes Mode (word-mcp-live, preferred)
@@ -274,7 +279,39 @@ python3 scripts/normalize_fonts.py "{file_path}" --unify
 ```
 This fixes theme font references, bare runs, and missing eastAsia attributes introduced by MCP operations. This step is non-optional — see `../../references/font_normalization.md`.
 
+### Script Build Mode (整篇建文档的首选路径 — 确定性、防死循环)
+
+**When to use:** 从零创建一篇较大的、多节的、或含表格/插图的文档。这是此类任务的**默认且首选**路径，优先于逐调用的 New Document Mode。
+
+**为什么是首选（根因）：** 把整篇 = 样式 + 全部正文 + 表 + 图，写进**一个 `.py` 脚本文件**，用 Write 工具落盘后 `python3` 执行**一次**。这一次成型、确定、可控，从根本上规避了三个会导致 agent 卡死循环的陷阱：
+
+1. **禁止内联拼 Python** — NEVER 用 `python3 -c "..."` 或 `python3 << 'PYEOF'` 把多段中文正文、含引号/标点的内容、或含中文的文件路径塞进 shell 包裹的字符串。外层 shell 引号 + 内层模板引号 + 内容自带引号三重碰撞 → `SyntaxError`。LLM 失败后整块重写代码是非确定性的，修一个冒一个，永不收敛。**始终用 Write 工具把代码写进一个 `.py` 文件**（内容作为正常的 Python 字符串字面量，无 shell 转义），再 `python3 build_docx.py` 执行。
+2. **一次成型，无超长串行链** — 不把创建碎成几十上百次 add_heading/add_paragraph/逐表逐图的 MCP 往返。脚本里循环写完，杜绝中途半成品与位置漂移。
+3. **数据与代码分离** — 大段正文、表格数据建议从源文件（CSV/JSON/已有 docx）读入，或作为脚本顶部的 Python 列表/字典，绝不嵌进命令行。
+
+**Workflow:**
+
+```
+1. 用 Write 工具创建 {scratchpad}/build_docx.py：
+   - 顶部：from docx import Document; Pt/Cm; WD_ALIGN_PARAGRAPH; qn
+   - 先改内置样式（Heading 1/2/3、Normal），中英文字体配对设置（见 Rule 3）
+   - 正文/表/图数据作为 Python 数据结构或从源文件读入
+   - 循环写入：每段一次 add_paragraph(指定 style_name)；表格逐行填；图 add_picture
+   - doc.save(output_path)
+2. 执行一次：python3 {scratchpad}/build_docx.py
+3. 若执行报错 → 用 Edit 工具定点修脚本里的那一行，重跑。
+   ⛔ 熔断：同一构建脚本连续失败 2 次仍未跑通 → STOP，向用户报告报错原文与卡点，
+      不要无限重写整段代码。绝不退回内联 python3 -c 拼字符串。
+4. 独立核验产物：读回 docx，抽查标题数、表格列数（防塌列）、图片数、字体。
+5. 运行字体归一化门禁：python3 scripts/normalize_fonts.py "{output_path}" --unify
+```
+
+> 这条路径就是当 New Document Mode 在大文档上卡进"反复修复 Python 引号语法错误"死循环时，应当采用的确定性方案。遇到该症状，立即切到本模式。
+
 ### New Document Mode
+
+> ⚠️ **仅用于小型、纯文本、无表无图的文档。** 大文档/多节/含表图 → 改用上面的 Script Build Mode。
+> ⛔ **熔断规则：** 若任一构建操作（改样式 heredoc、add_* 调用）连续失败 2 次，**立即停止逐调用方式，切换到 Script Build Mode**。NEVER 在循环里反复内联拼 `python3 -c "..."` / `<< 'PYEOF'` 字符串——这正是历史死循环的根因。
 
 #### Critical Rules (防止字体混乱、标题不一致、目录失效)
 
