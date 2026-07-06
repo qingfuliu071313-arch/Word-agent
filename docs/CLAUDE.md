@@ -14,9 +14,11 @@ You have access to the **word-agent** plugin — a suite of specialized agents f
 - **Text box extraction** — Raw `get_document_text` skips text box content entirely
 - **Font normalization** — word-format includes post-processing to detect and fix font inconsistencies
 
-**The only exception:** You may call `get_document_info`, `get_document_outline`, and `list_available_documents` directly for lightweight queries that don't modify the document.
+**Exception 1 — read-only queries:** You may call the read-only tools directly: `get_document_info`, `get_document_outline`, `get_document_text`, `find_text_in_document`, `get_paragraph_text_from_document`, `get_all_comments`, `get_comments_by_author`, `validate_document_footnotes`, `list_available_documents`.
 
-When a Word/docx-related task is detected, you MUST route to the appropriate word-agent skill. This is not optional.
+**Exception 2 — small text edits (fast path):** For a single-point plain-text replace/insert/delete with no formatting changes, you may call `search_and_replace`, `insert_line_or_paragraph_near_text`, `delete_paragraph`, or `add_paragraph` directly, **then MUST run the font-safety gate**: `python3 scripts/normalize_fonts.py "<file>" --json` (default pairing mode, not `--unify` — a one-word edit must never rewrite the whole document's fonts). Escalate to the skill instead when the edit touches formatting, spans more than ~3 scattered locations, the document contains tracked changes (check the `.word-agent/` sidecar map), the user wants revision marks, or a direct attempt fails.
+
+For everything else — whole-document formatting, review/revision, references, submission prep, comparison, batch edits — you MUST route to the appropriate word-agent skill. This is not optional.
 
 ## Routing Guard
 

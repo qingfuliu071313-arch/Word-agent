@@ -53,7 +53,7 @@ scripts/                 Setup scripts and Python dependencies
 2. **MCP First, XML Fallback** — Use Word MCP Server tools for direct operations; only fall back to XML unpack/edit/pack for tracked changes
 3. **User-Provided Format Specs** — No pre-built journal templates; parse the user's format requirement document into executable rules
 4. **Token Budget Enforcement** — Lazy loading, batched operations, tool priority routing
-5. **MANDATORY Skill Routing** — When this plugin is active, ALL Word document operations MUST go through word-agent skills, NEVER through raw MCP tool calls. Direct MCP calls bypass font pairing, style-first workflow, and font normalization, causing Chinese font chaos. See `docs/CLAUDE.md` "MANDATORY" section for details.
+5. **MANDATORY Skill Routing (with a light-op carve-out)** — When this plugin is active, all complex Word document operations MUST go through word-agent skills, never through raw MCP tool calls; direct calls bypass font pairing, style-first workflow, and font normalization, causing Chinese font chaos. Two exceptions keep small tasks fast: read-only queries may use read-only MCP tools directly, and single-point plain-text edits may run directly followed by the `normalize_fonts.py` safety gate. See `docs/CLAUDE.md` "MANDATORY" section for the exact rules.
 
 ## External Dependencies
 
