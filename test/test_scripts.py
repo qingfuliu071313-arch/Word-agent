@@ -232,6 +232,34 @@ class TestUnpackPackRoundtrip:
 
         assert doc_text(repacked) == doc_text(sample_docx)
 
+    def test_pack_original_restores_missing_parts(self, sample_docx, output_dir):
+        """pack.py --original must copy through parts missing from the unpacked
+        dir (the SKILL-documented tracked-changes flow relies on this flag)."""
+        workdir = output_dir / "unpacked_orig"
+        if workdir.exists():
+            shutil.rmtree(workdir)
+        run_cli(SCRIPTS / "office" / "unpack.py", sample_docx, workdir)
+        (workdir / "word" / "styles.xml").unlink()
+
+        repacked = output_dir / "repacked_orig.docx"
+        r = run_cli(SCRIPTS / "office" / "pack.py", workdir, repacked,
+                    "--original", sample_docx)
+        assert r.returncode == 0, r.stderr
+        with zipfile.ZipFile(str(repacked)) as z, \
+                zipfile.ZipFile(str(sample_docx)) as zorig:
+            assert z.read("word/styles.xml") == zorig.read("word/styles.xml")
+        assert doc_text(repacked) == doc_text(sample_docx)
+
+    def test_pack_rejects_invalid_original(self, sample_docx, output_dir):
+        workdir = output_dir / "unpacked_badorig"
+        if workdir.exists():
+            shutil.rmtree(workdir)
+        run_cli(SCRIPTS / "office" / "unpack.py", sample_docx, workdir)
+        r = run_cli(SCRIPTS / "office" / "pack.py", workdir,
+                    output_dir / "never.docx", "--original", __file__)
+        assert r.returncode != 0
+        assert "not a valid" in r.stderr
+
 
 # ---------------------------------------------------------------------------
 # format_document.py misc regressions
@@ -254,3 +282,51 @@ class TestFormatDocumentMisc:
         assert cn == "黑体" and en == "Arial"
         cn, en = FormatEngine._split_font(FormatEngine, "宋体")
         assert cn == "宋体" and en == "Times New Roman"
+
+
+# ---------------------------------------------------------------------------
+# fix_libreoffice.py write safety
+# ---------------------------------------------------------------------------
+
+class TestFixLibreofficeWriteSafety:
+    def test_inplace_creates_backup(self, sample_docx, output_dir):
+        r = run_cli(SCRIPTS / "fix_libreoffice.py", sample_docx,
+                    "--skip-font-normalize")
+        assert r.returncode == 0, r.stderr
+        backups = list(Path(sample_docx).parent.glob("*_backup_*.docx"))
+        assert backups, "in-place run must create a timestamped backup"
+        assert doc_text(sample_docx)  # output still opens
+
+    def test_no_backup_flag(self, sample_docx, output_dir):
+        for old in Path(sample_docx).parent.glob("*_backup_*.docx"):
+            old.unlink()
+        r = run_cli(SCRIPTS / "fix_libreoffice.py", sample_docx,
+                    "--skip-font-normalize", "--no-backup")
+        assert r.returncode == 0, r.stderr
+        assert not list(Path(sample_docx).parent.glob("*_backup_*.docx"))
+
+    def test_crash_mid_repack_leaves_original_intact(self, sample_docx):
+        """A failure during repack must never truncate the input document
+        (the old code rebuilt the zip in place)."""
+        import fix_libreoffice as fl
+        before = Path(sample_docx).read_bytes()
+        orig_write = zipfile.ZipFile.write
+        zipfile.ZipFile.write = lambda self, *a, **k: (_ for _ in ()).throw(
+            RuntimeError("simulated crash"))
+        try:
+            with pytest.raises(RuntimeError):
+                fl.fix_all(str(sample_docx), skip_font_normalize=True,
+                           backup=False)
+        finally:
+            zipfile.ZipFile.write = orig_write
+        assert Path(sample_docx).read_bytes() == before
+        assert not list(Path(sample_docx).parent.glob("tmp*.docx"))
+
+    def test_json_stdout_stays_parseable_with_backup(self, sample_docx):
+        """The backup notice must go to stderr so --json stdout stays machine
+        readable."""
+        r = run_cli(SCRIPTS / "fix_libreoffice.py", sample_docx,
+                    "--skip-font-normalize", "--json")
+        assert r.returncode == 0, r.stderr
+        payload = json.loads(r.stdout)
+        assert "fixes_applied" in payload

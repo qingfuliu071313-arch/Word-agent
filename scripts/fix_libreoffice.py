@@ -15,12 +15,14 @@ step; pass --unify-fonts to force a single font pair on all runs instead.
 import zipfile
 import xml.etree.ElementTree as ET
 import os
+import shutil
 import sys
 import argparse
 import tempfile
 import json
 import re
 import subprocess
+from datetime import datetime
 
 W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 W = f'{{{W_NS}}}'
@@ -423,7 +425,8 @@ def detect_issues(file_path):
     return all_issues
 
 
-def fix_all(file_path, output_path=None, skip_font_normalize=False, unify_fonts=False):
+def fix_all(file_path, output_path=None, skip_font_normalize=False, unify_fonts=False,
+            backup=True):
     """Apply all fixes to the converted document."""
     if output_path is None:
         output_path = file_path
@@ -517,12 +520,33 @@ def fix_all(file_path, output_path=None, skip_font_normalize=False, unify_fonts=
             _, fixes = fix_images(doc_data, rels_data, media)
             all_fixes.extend(fixes)
 
-        # Repack
-        with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as zout:
-            for entry in all_entries:
-                full_path = os.path.join(tmpdir, entry)
-                if os.path.isfile(full_path):
-                    zout.write(full_path, entry)
+        # Repack — write to a temp file, verify the key part survived, then
+        # atomically swap in. In-place runs get a timestamped backup first so
+        # a crash mid-repack can never leave the user without their document.
+        if backup and os.path.abspath(output_path) == os.path.abspath(file_path):
+            ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+            base, ext = os.path.splitext(file_path)
+            backup_path = f"{base}_backup_{ts}{ext}"
+            shutil.copy2(file_path, backup_path)
+            print(f"  Backup: {backup_path}", file=sys.stderr)
+
+        out_dir = os.path.dirname(os.path.abspath(output_path)) or '.'
+        fd, tmp = tempfile.mkstemp(suffix='.docx', dir=out_dir)
+        os.close(fd)
+        try:
+            with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+                for entry in all_entries:
+                    full_path = os.path.join(tmpdir, entry)
+                    if os.path.isfile(full_path):
+                        zout.write(full_path, entry)
+            with zipfile.ZipFile(tmp, 'r') as zf:
+                if 'word/document.xml' not in zf.namelist():
+                    raise ValueError('output verification failed: word/document.xml missing')
+            os.replace(tmp, output_path)
+        except Exception:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
 
     # Fix 8: Font normalization (calls normalize_fonts.py)
     # Default is pairing mode: it completes missing eastAsia/ascii pairs and
@@ -566,6 +590,8 @@ def main():
     parser.add_argument('--unify-fonts', action='store_true',
                         help='Use aggressive --unify font normalization (forces a single '
                              'font pair on all runs; default is the safer pairing mode)')
+    parser.add_argument('--no-backup', action='store_true',
+                        help='Skip the timestamped backup created before in-place writes')
     parser.add_argument('--json', action='store_true', help='Output as JSON')
 
     args = parser.parse_args()
@@ -590,7 +616,7 @@ def main():
 
     output = args.output or args.input
     fixes = fix_all(args.input, output, skip_font_normalize=args.skip_font_normalize,
-                    unify_fonts=args.unify_fonts)
+                    unify_fonts=args.unify_fonts, backup=not args.no_backup)
 
     if args.json:
         print(json.dumps({'fixes_applied': len(fixes), 'fixes': fixes, 'output': output},
