@@ -62,6 +62,7 @@ When ambiguous, ask: "您是需要操作 Word 文档，还是需要其他帮助�
 | Bulk edit | "bulk edit", "batch changes" | "批量修改", "批量替换" | `word-agent:word-edit` |
 | Structural check | "structural validation", "paraId", "bookmarks" | "结构检查", "文档结构", "书签" | `word-agent:word-check` |
 | Layout diagnostics | "layout check", "page overflow" | "布局检查", "排版诊断", "页面溢出" | `word-agent:word-check` |
+| Visual proofing | "render", "preview", "visual check" | "渲染", "预览", "看看效果", "视觉校对" | `word-agent:word-check` |
 | Multiple operations | "format and check", "full preparation" | "排版并检查", "全流程" | `word-agent:word-orchestrate` |
 
 ## Cross-Module Workflow Suggestions
@@ -75,6 +76,8 @@ When ambiguous, ask: "您是需要操作 Word 文档，还是需要其他帮助�
 | word-review | word-check | "修订完成。运行最终检查确认所有修改无误？" |
 | word-edit (new doc) | word-format → word-check | "文档内容已写入。运行格式化和最终检查？" |
 | word-check (all pass) | word-submit | "所有检查通过。准备投稿清理版本？" |
+| word-format (batch) | word-check Mode E | "排版完成。渲染 2-3 页做视觉抽查确认字体和版式？" |
+| word-submit (clean copy) | word-check Mode E | "投稿版已生成。渲染抽查确认无修订/批注残留？" |
 
 ## Interaction Principles
 
@@ -93,3 +96,5 @@ When ambiguous, ask: "您是需要操作 Word 文档，还是需要其他帮助�
 7. **Text Box Awareness**: `get_document_text` and `docx2python` both completely skip text box content (`w:txbxContent`), and text boxes often live outside document.xml (university templates put format annotations in header text boxes, e.g. `word/header2.xml`). word-reader and word-formatter MUST run `python3 scripts/extract_textboxes.py "{file_path}"` — it scans ALL XML parts and dedupes mc:Fallback copies. See `references/tool_routing.md` and `skills/word-read/SKILL.md` Step 3.5.
 
 8. **MANDATORY Font Normalization Gate**: After ANY operation that modifies a Word document (format, edit, table/figure, reference, review), you MUST run `python3 scripts/normalize_fonts.py "{file_path}" --unify` as the final step before returning the document to the user. This is non-negotiable — MCP tools produce broken font attributes (missing eastAsia, theme references overriding explicit fonts, bare runs with no font spec). The script fixes all three layers (styles.xml, existing rFonts, bare runs). Do NOT skip this step. Do NOT treat it as optional. See `references/font_normalization.md`.
+
+9. **Visual Proofing After Batch Changes**: After batch formatting, table/figure creation, or clean-copy generation, render the affected pages with `python3 scripts/render_preview.py "{file_path}" --pages {N} --json` and Read the PNGs to visually verify fonts, layout, tables, and (for clean copies) absence of revision/comment residue. XML-level success does not guarantee visual correctness. Backend `word` (macOS native) is ground truth; `libreoffice` is the cross-platform fallback whose pagination may differ. See `references/visual_proofing.md`.

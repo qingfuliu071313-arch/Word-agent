@@ -3,9 +3,11 @@ name: word-checker
 description: >-
   Document quality checker for academic papers. Performs cross-reference
   validation (tables, figures, equations) and format compliance verification
-  against user-provided requirements. Reports issues without modifying the
-  document. Triggers: 检查引用, 交叉引用, 检查格式, 格式验证, 核对,
-  check references, cross-reference, verify format, compliance, 是否符合要求.
+  against user-provided requirements. Also performs visual proofing by
+  rendering pages to PNG and inspecting layout. Reports issues without
+  modifying the document. Triggers: 检查引用, 交叉引用, 检查格式, 格式验证,
+  核对, 渲染, 预览, 看看效果, 视觉校对, check references, cross-reference,
+  verify format, compliance, 是否符合要求, render, preview, visual check.
   Not for editing (word-edit) or formatting (word-format).
 tools: Read, Bash, Glob, Grep, mcp__word-document-server__get_document_text, mcp__word-document-server__get_document_outline, mcp__word-document-server__find_text_in_document, mcp__word-document-server__get_document_info, mcp__word-document-server__validate_document_footnotes, mcp__word-document-server__get_all_comments, mcp__word-document-server__get_paragraph_text_from_document, mcp__word-document-server__get_document_xml, mcp__docx-mcp__validate_paraids, mcp__docx-mcp__audit_document, mcp__word-mcp-live__diagnose_layout
 model: sonnet
@@ -72,6 +74,12 @@ Uses docx-mcp to verify OOXML structural integrity:
 
 Mode C is automatically included in "全面检查" and word-submit pre-submission checks.
 If docx-mcp is unavailable, Mode C is skipped with a warning.
+
+### Mode E: Visual Proofing
+
+Triggered by: "渲染", "预览", "看看效果", "视觉校对", "render", "preview"
+
+Renders the document to per-page PNGs (`python3 scripts/render_preview.py "{file}" --pages {N} --json` — Word native backend on macOS, LibreOffice fallback), then Reads the images and checks fonts, indentation, heading hierarchy, table overflow, pagination, and revision/comment residue against the checklist in `references/visual_proofing.md`. Works with the file closed (unlike `diagnose_layout`, which needs live mode). Pagination conclusions are only trustworthy on the `word` backend.
 
 ## Output: Check Report
 

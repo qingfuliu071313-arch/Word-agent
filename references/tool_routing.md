@@ -117,6 +117,14 @@ adeu                 → python3 -c "import adeu"（不可用时跳过 P4 路由
 | 插入交叉引用 | `mcp__word-mcp-live__insert_cross_reference` | — | 自动更新编号 |
 | 添加水印 | `mcp__word-mcp-live__add_watermark` | — | — |
 
+### 渲染预览（可视化校对）
+
+| 操作 | 首选路径 | 备选路径 | 说明 |
+|------|---------|---------|------|
+| docx → PNG/PDF 渲染 | `python3 scripts/render_preview.py {file} --json` | `convert_to_pdf` MCP（仅 PDF，无 PNG） | 双后端：Word 原生（macOS，ground truth）→ LibreOffice 兜底；渲染后用 Read 工具读 PNG 做视觉校对 |
+| 排版视觉校对 | render_preview.py `--pages` 指定页 + Read PNG | `diagnose_layout`（仅 Live 模式） | 与 Live 模式无关，文件关闭状态可用；检查清单见 `references/visual_proofing.md` |
+| 分页/孤行精确检查 | render_preview.py `--backend word` | `diagnose_layout` | 分页位置必须用 Word 后端，LibreOffice 分页不可信 |
+
 ### 脚注/尾注与参考文献
 
 | 操作 | 首选路径 | 备选路径 | 说明 |

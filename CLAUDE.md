@@ -57,7 +57,8 @@ scripts/                 Setup scripts and Python dependencies
 
 ## External Dependencies
 
-- **Python:** docx2python, deepdiff, redlines (P0); word-mcp-live, docx-mcp-server, adeu (P0-ext); python-docx-replace (P2); docxcompose, citeproc-py (P3)
+- **Python:** docx2python, deepdiff, redlines (P0); word-mcp-live, docx-mcp-server, adeu (P0-ext); pymupdf (P1, visual proofing); python-docx-replace (P2); docxcompose, citeproc-py (P3)
+- **Rendering backends (visual proofing):** Microsoft Word (macOS, ground truth) or LibreOffice (cross-platform fallback); poppler `pdftoppm` as pymupdf fallback
 - **MCP Servers:** word-document-server (required), word-mcp-live (recommended), docx-mcp (recommended), Zotero (optional), Semantic Scholar (optional)
 - **Existing Skills:** docx skill (XML operations layer)
 

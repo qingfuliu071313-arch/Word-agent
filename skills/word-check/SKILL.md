@@ -45,6 +45,9 @@ ELIF user mentions "格式/format/compliance/是否符合要求/检查格式"
 ELIF user mentions "结构/structural/paraId/bookmarks/文档结构"
   → Structural Validation Mode (Mode C)
 
+ELIF user mentions "渲染/预览/看看效果/排版效果/视觉校对/render/preview/visual check"
+  → Visual Proofing Mode (Mode E)
+
 ELIF user mentions "全面检查/full check/检查一下"
   → All Modes (A + B + C)
 
@@ -416,13 +419,61 @@ Returns:
 
 ---
 
+## Mode E: Visual Proofing (可视化排版校对)
+
+### Prerequisites
+- 无需 Live 模式，文件关闭状态可用（与 Mode D 的关键区别）
+- 后端至少其一：Microsoft Word（macOS，最高保真）或 LibreOffice（跨平台）
+- PNG 转换需 pymupdf 或 poppler (pdftoppm)
+
+### Trigger
+```
+"渲染/预览/看看效果/排版效果/视觉校对/render/preview"
+或 word-format / word-table-figure / word-submit 完成后的抽查建议
+```
+
+### Step 1: Render
+
+```bash
+# 首选：只渲染关键页（首页 + 正文抽查页 + 含表格页），省 Token
+python3 scripts/render_preview.py "{file_path}" --pages {关键页} --json
+
+# 分页/孤行检查必须用 Word 后端（LibreOffice 分页不可信）
+python3 scripts/render_preview.py "{file_path}" --backend word --json
+```
+
+### Step 2: Read PNGs and Check
+
+逐页用 Read 工具读取 PNG，按 `references/visual_proofing.md` 检查清单核对：
+字体统一性 → 段落缩进/行距 → 标题层级 → 表格溢出 → 图片/题注 → 分页 → 页眉页脚 → 修订/批注残留。
+
+### Step 3: Report
+
+```markdown
+## Visual Proofing Report: {filename}
+
+- Backend: {word|libreoffice}（LibreOffice 时注明分页结论不可靠）
+- Pages rendered: {list}
+
+### Issues Found
+| # | 页 | 类别 | 问题 | 建议修复模块 |
+|---|----|------|------|------------|
+
+### Verdict
+{PASS / n issues — 路由建议}
+```
+
+发现问题 → 路由到 word-format（字体/段落/分页）或 word-table-figure（表格/图片）修复，修复后**重渲染同一页**对比确认。
+
+---
+
 ## Combined Mode (A + B + C)
 
 When all modes are requested (or "全面检查"):
 1. Run Mode A (cross-reference) first
 2. Run Mode B (format compliance)
 3. Run Mode C (structural validation) — skipped with warning if docx-mcp unavailable
-4. Run Mode D (layout diagnostics) — only if live mode available, otherwise skipped silently
+4. Run Mode D (layout diagnostics) — only if live mode available; if not, run Mode E (visual proofing, 抽查 3 页) as the layout check instead
 5. Merge into a single combined report
 6. Provide overall recommendation
 
@@ -445,4 +496,6 @@ Based on results, suggest next steps:
 - `../../references/format_spec_parser.md` — Format Spec structure
 - `../../references/academic_formatting.md` — Academic formatting knowledge
 - `../../references/structural_validation.md` — OOXML structural integrity rules (Mode C)
+- `../../references/visual_proofing.md` — Visual proofing workflow + checklist (Mode E)
+- `../../scripts/render_preview.py` — docx → PDF/PNG renderer (Word native / LibreOffice backends)
 - `../../references/token_budget.md` — Token efficiency rules

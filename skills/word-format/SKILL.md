@@ -431,7 +431,18 @@ If the user specifies a font pairing in the Format Spec or via conversation:
 
 ## Post-Execution
 
-1. **Report results:**
+1. **Visual spot-check (推荐，批量排版后执行):**
+
+   ```bash
+   # 渲染首页 + 1 个正文页 + 1 个含表格页抽查
+   python3 scripts/render_preview.py "{file_path}" --pages 1,{正文页},{表格页} --json
+   ```
+
+   用 Read 工具逐页读 PNG，按 `references/visual_proofing.md` 检查清单核对字体统一性、
+   缩进行距、标题层级、表格边界。发现问题 → 定位样式修复 → 重渲染同页确认。
+   分页位置结论仅在 `backend: word` 时可信。
+
+2. **Report results:**
    ```
    格式化完成：
    ✅ 已修改 8 项格式设置
@@ -444,12 +455,14 @@ If the user specifies a font pairing in the Format Spec or via conversation:
    使用 /word-agent:word-check
    ```
 
-2. **Suggest word-checker** for verification
+3. **Suggest word-checker** for verification
 
 ## Shared Resources
 
 - `../../scripts/format_document.py` — Formatting engine: page setup, styles, headers, TOC, apply-spec
 - `../../scripts/normalize_fonts.py` — Font normalization: detect and fix font inconsistencies
+- `../../scripts/render_preview.py` — docx → PDF/PNG renderer for visual spot-check
+- `../../references/visual_proofing.md` — Visual proofing workflow + checklist
 - `../../references/format_spec_parser.md` — Format Spec extraction rules
 - `../../references/academic_formatting.md` — Academic formatting knowledge base
 - `../../references/chinese_standards.md` — CJK normalization rules

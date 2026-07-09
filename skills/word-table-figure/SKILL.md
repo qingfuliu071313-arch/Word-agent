@@ -151,10 +151,17 @@ Before creating a new table/figure:
 
 After creating or modifying tables/figures:
 1. **MANDATORY: Font Normalization** — Run `python3 scripts/normalize_fonts.py "{file_path}" --unify` before returning the document. See `../../references/font_normalization.md`.
-2. Report what was done
-3. Suggest running word-checker to verify cross-references still valid
+2. **Visual spot-check (推荐)** — 渲染表格/图片所在页确认无溢出、线型正确、题注位置正确：
+   ```bash
+   python3 scripts/render_preview.py "{file_path}" --pages {表格所在页} --json
+   ```
+   然后用 Read 工具读 PNG 核对。见 `../../references/visual_proofing.md`。
+3. Report what was done
+4. Suggest running word-checker to verify cross-references still valid
 
 ## Shared Resources
 
 - `../../references/academic_formatting.md` — Three-line table specification, caption conventions
 - `../../references/tool_routing.md` — Tool selection priority
+- `../../references/visual_proofing.md` — Visual proofing workflow (table overflow / caption checks)
+- `../../scripts/render_preview.py` — docx → PDF/PNG renderer

@@ -18,6 +18,9 @@ python-docx-replace>=0.4.0
 docxcompose>=1.4.0
 citeproc-py>=0.6.0
 
+# P1: Visual proofing (render_preview.py PDF→PNG; falls back to poppler pdftoppm if absent)
+pymupdf>=1.24.0
+
 # Dev dependencies (optional)
 pytest>=7.0
 

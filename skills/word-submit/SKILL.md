@@ -282,6 +282,14 @@ Step 4: Verify scrubbing
 
 **MANDATORY: Font Normalization** — Run `python3 scripts/normalize_fonts.py "{file_path}" --unify` on all output documents before returning. See `../../references/font_normalization.md`.
 
+**Visual spot-check (推荐，clean copy 生成后):** 渲染投稿版抽查 2-3 页，确认**无任何修订标记和批注气泡残留**（Word 后端会把残留修订渲染成右侧气泡，一眼可见）：
+
+```bash
+python3 scripts/render_preview.py "{clean_copy}" --pages 1-3 --json
+```
+
+然后用 Read 工具读 PNG 核对。见 `../../references/visual_proofing.md`。
+
 Report final status:
 
 ```
@@ -313,3 +321,5 @@ Report final status:
 - `../../references/comment_operations.md` — Selective comment management operations
 - `../../references/structural_validation.md` — OOXML structural integrity checks
 - `../../references/equation_crossref.md` — Equation and cross-reference reference (for watermark XML context)
+- `../../references/visual_proofing.md` — Visual proofing (revision/comment residue check)
+- `../../scripts/render_preview.py` — docx → PDF/PNG renderer
