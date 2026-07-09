@@ -125,6 +125,38 @@ Step 2: Add caption below (style-first — use the Caption style)
        --font-size 五号 --alignment center
 ```
 
+## Feature C2: Diagrams / Shapes / Textboxes (OfficeCLI backend)
+
+Our MCP stack can insert raster images but **cannot create** native diagrams, shapes,
+or textboxes. OfficeCLI fills this gap (cross-platform, verified — see
+`../../references/officecli.md`).
+
+### When to use
+- Flowcharts / conceptual diagrams → Mermaid (rendered as native editable Word shapes)
+- Callout boxes, annotations → textbox
+- Simple charts from data → chart
+
+### Process
+
+```bash
+# Mermaid flowchart → native editable shapes
+officecli add "{file}" "/body" --type diagram --prop mermaid="graph LR; A-->B; B-->C" --json
+
+# Textbox (add x/y or it lands top-left and overlaps; verify with render_preview)
+officecli add "{file}" "/body" --type textbox --prop text="注释文字" --json
+
+# Shape
+officecli add "{file}" "/body" --type shape --prop type=rect --prop text="模块" --json
+
+# Data chart
+officecli add "{file}" "/body" --type chart --prop data="Series1:1,2,3;Series2:4,5,6" --json
+```
+
+**MANDATORY after any OfficeCLI write:** `python3 scripts/normalize_fonts.py "{file}" --unify`
+(OfficeCLI leaves bare runs, same as MCP tools). Then **visually verify with
+render_preview.py** — positioning is naive and overlaps are common. If OfficeCLI is
+unavailable, fall back to generating the figure externally and using `add_picture`.
+
 ## Feature D: Cell Merging
 
 ### Input
@@ -165,3 +197,4 @@ After creating or modifying tables/figures:
 - `../../references/tool_routing.md` — Tool selection priority
 - `../../references/visual_proofing.md` — Visual proofing workflow (table overflow / caption checks)
 - `../../scripts/render_preview.py` — docx → PDF/PNG renderer
+- `../../references/officecli.md` — OfficeCLI backend (diagrams/shapes/textboxes/charts) + verification matrix

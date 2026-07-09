@@ -231,12 +231,26 @@ Requires word-mcp-live. Accepts LaTeX input, converts to OMML (Word-native equat
      position="after", anchor_text="{anchor}"
    )
 
-3. If word-mcp-live unavailable:
-   → Warn: "公式插入需要 word-mcp-live。请安装后重试。"
-   → Manual OMML XML insertion is possible but not recommended.
+3. If word-mcp-live unavailable, fall back to OfficeCLI (cross-platform, no live Word needed):
+   officecli add "{file}" "/body" --type equation --prop latex="{expression}" --json
+   → Then MANDATORY: python3 scripts/normalize_fonts.py "{file}" --unify
+   → If OfficeCLI also unavailable, warn: "公式插入需要 word-mcp-live 或 officecli。"
 ```
 
-See `../../references/equation_crossref.md` for LaTeX patterns and OMML details.
+See `../../references/equation_crossref.md` for LaTeX patterns and OMML details,
+and `../../references/officecli.md` for the OfficeCLI equation/field backend.
+
+### Field Insert Mode (OfficeCLI)
+
+For writing Word fields (PAGE, NUMPAGES, REF, PAGEREF, SEQ, STYLEREF, IF) that our MCP stack cannot author directly:
+
+```
+officecli add "{file}" "/body" --type field --prop instr="PAGEREF _Toc1 \\h" --json
+→ Then MANDATORY: python3 scripts/normalize_fonts.py "{file}" --unify
+```
+
+Note: property name is `instr` (not `instrtext`). See `../../references/officecli.md`.
+For simple cross-references prefer word-mcp-live `insert_cross_reference` (auto-updates numbering).
 
 ### Cross-Reference Insert Mode
 

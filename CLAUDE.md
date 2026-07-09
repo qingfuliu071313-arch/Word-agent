@@ -59,6 +59,7 @@ scripts/                 Setup scripts and Python dependencies
 
 - **Python:** docx2python, deepdiff, redlines (P0); word-mcp-live, docx-mcp-server, adeu (P0-ext); pymupdf (P1, visual proofing); python-docx-replace (P2); docxcompose, citeproc-py (P3)
 - **Rendering backends (visual proofing):** Microsoft Word (macOS, ground truth) or LibreOffice (cross-platform fallback); poppler `pdftoppm` as pymupdf fallback
+- **OfficeCLI (optional element-creation backend):** `brew install officecli` — supplies equation/diagram/shape/textbox/chart/field/SDT creation that the MCP stack lacks. TOC refresh NOT usable (needs Word+Windows). See `references/officecli.md` for the verification matrix.
 - **MCP Servers:** word-document-server (required), word-mcp-live (recommended), docx-mcp (recommended), Zotero (optional), Semantic Scholar (optional)
 - **Existing Skills:** docx skill (XML operations layer)
 

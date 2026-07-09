@@ -125,6 +125,20 @@ adeu                 → python3 -c "import adeu"（不可用时跳过 P4 路由
 | 排版视觉校对 | render_preview.py `--pages` 指定页 + Read PNG | `diagnose_layout`（仅 Live 模式） | 与 Live 模式无关，文件关闭状态可用；检查清单见 `references/visual_proofing.md` |
 | 分页/孤行精确检查 | render_preview.py `--backend word` | `diagnose_layout` | 分页位置必须用 Word 后端，LibreOffice 分页不可信 |
 
+### OfficeCLI 后端（元素创建，MCP 栈缺失能力）
+
+已实测通过、跨平台。写入后**必须**运行 `normalize_fonts.py --unify`。详见 `references/officecli.md`。
+
+| 操作 | 路径 | 说明 |
+|------|------|------|
+| 插入 LaTeX 公式 | `officecli add {f} /body --type equation --prop latex=` | word-mcp-live insert_equation 不可用时的跨平台备选 |
+| Mermaid 流程图 | `officecli add {f} /body --type diagram --prop mermaid=` | 渲染为原生可编辑形状；无则退回外部生图 + add_picture |
+| 创建文本框/形状 | `officecli add {f} /body --type textbox\|shape` | MCP 栈无此能力（仅能提取文本框） |
+| 数据图表 | `officecli add {f} /body --type chart --prop data=` | 需 data 参数 |
+| 写域 PAGEREF/REF/SEQ 等 | `officecli add {f} /body --type field --prop instr=` | 简单交叉引用仍优先 word-mcp-live insert_cross_reference |
+| 内容控件 SDT | `officecli add {f} /body --type sdt --prop tag=` | — |
+| ~~TOC 页码刷新~~ | ❌ **不用 OfficeCLI** | `refresh` 需 Word+Windows，macOS 失败；保持"用户 Word 更新域" |
+
 ### 脚注/尾注与参考文献
 
 | 操作 | 首选路径 | 备选路径 | 说明 |
